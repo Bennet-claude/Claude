@@ -320,10 +320,10 @@ function spread(l,n,fix,fst){var best=null,bs=-1e9;if(n>=l.length){return l.slic
 /* Kurzer Zusatz, der wirklich zur Position passt */
 var PSH={tw:['G45','F7'],iv:['F9','F8'],av:['F8','F7'],dm:['F9'],zm:['F9'],om:['F9','F7'],fl:['F20','F6'],st:['F12']};
 /* Ein Wunsch wird zu einer Einheit: p = Liste, h = hart erlaubt, mx = höchstens, mi = mindestens so viele Minuten. Wer ins Studio kann, trainiert dort. */
-function choose(p,o){var g,l=p.filter(function(id){var x=MET[id];return okSes(id,o.mx)&&(!x.ps||x.ps.indexOf(S.prof.po)>-1)&&o.used.indexOf(id)<0&&(o.h||!x.h)&&(!o.i||x.i<=o.i)});
+function choose(p,o){var g,s=p.length?((o.n%p.length)+p.length)%p.length:0,l=p.slice(s).concat(p.slice(0,s)).filter(function(id){var x=MET[id];return okSes(id,o.mx)&&(!x.ps||x.ps.indexOf(S.prof.po)>-1)&&o.used.indexOf(id)<0&&(o.h||!x.h)&&(!o.i||x.i<=o.i)});
  g=l.filter(function(id){return MET[id].rq==='gym'||MET[id].rq==='bar'});if(g.length&&hasEq('gym')){l=g.filter(function(id){return MET[id].rq==='gym'})}else if(g.length){l=g}
  if(o.mi){g=l.filter(function(id){return mins(id)>=o.mi});if(g.length){l=g}}
- return rot(l,o.n)}
+ return l[0]||null}
 function goalPool(z,h){var tw=S.prof.po==='tw';
  if(tw&&z==='technik'){return ['F30','F32','F43','F7','F8']}
  if(tw&&(z==='mut'||z==='abschluss')){return ['F31','F43','F30']}
@@ -334,10 +334,6 @@ function goalPool(z,h){var tw=S.prof.po==='tw';
  if(z==='ausdauer'){return h?POOL.run:POOL.runE}
  if(z==='kopf'){return POOL.scan}
  return POOL.one}
-/* Kraft im Wechsel: Beine, Oberkörper, ganzer Körper */
-function strPool(n,brk,far){var a=age(),l;l=[POOL.full,POOL.upper,POOL.legs][((n%3)+3)%3];
- if(a<15){return n%2?['G35','G20']:['G34','G35']}
- return l.filter(function(id){return id!=='G1'||(a>=17&&(brk||far))})}
 function genWeek(m){var P=S.prof,out=[[],[],[],[],[],[],[]],ty=[],n=weekNo(m),i,d,used=[],F=[],T=[],Pd=[],N=[],hard=[],brkN=0,mx=P.mn===30?35:(P.mn===45?50:65),mi=P.mn===60?35:25,nx=P.nx,z1,z2,W,mains,rest=-1,brk,cap,q,res;
  if(!profOk(P)){return out}
  function put(k,id,why){if(id&&used.indexOf(id)<0&&!out[k].some(function(x){return x[0]===id})){out[k].push([id,why||'']);if(!/^[RM]/.test(id)){used.push(id)}if(MET[id].h){hard.push(k)}return true}return false}
@@ -352,9 +348,11 @@ function genWeek(m){var P=S.prof,out=[[],[],[],[],[],[],[]],ty=[],n=weekNo(m),i,
  /* Ein freier Tag muss bleiben: der Tag nach dem Spiel, sonst ein freier Tag am Ende der Woche */
  if(!N.length&&F.length){rest=F.length>1||T.length>5?F[F.length-1]:-1;if(F.length>nx){rest=-2}if(rest>=0){F=F.filter(function(x){return x!==rest})}}
  z1=P.zi[0];z2=P.zi[1]||(z1==='technik'?'abschluss':'technik');
+ /* Ohne zweites Ziel füllt eine Balleinheit die Lücke. Sie heißt dann nicht „Ziel“. */
+ function zl(z){return P.zi.indexOf(z)>-1?'Ziel: '+ZIN[z]:(P.po==='tw'?'Position: Tor':ZIN[z])}
  /* Wünsche der Woche in der Reihenfolge ihrer Wichtigkeit: z = Ziel, p = Position, s = Kraft, r = Lauf */
- if(brk){W=nx===2?[['z',z1],n%2?['p']:['z',z2]]:(nx===3?[['z',z1],['p'],n%2?['z',z2]:['s']]:(nx===4?[['z',z1],['s'],['p'],n%2?['z',z2]:['r']]:[['z',z1],['s'],['p'],['z',z2],['r']]))}
- else{W=nx===2?[['z',z1],n%2?['p']:['z',z2]]:(nx===3?[['z',z1],['p'],n%2?['z',z2]:['s']]:(nx===4?[['z',z1],['p'],['z',z2],['s']]:[['z',z1],['p'],['z',z2],['s'],['z',z1]]))}
+ if(brk){W=nx===2?[['z',z1],n%2||!P.zi[1]?['p']:['z',z2]]:(nx===3?[['z',z1],['p'],n%2?['z',z2]:['s']]:(nx===4?[['z',z1],['s'],['p'],n%2?['z',z2]:['r']]:[['z',z1],['s'],['p'],['z',z2],['r']]))}
+ else{W=nx===2?[['z',z1],n%2||!P.zi[1]?['p']:['z',z2]]:(nx===3?[['z',z1],['p'],n%2?['z',z2]:['s']]:(nx===4?[['z',z1],['p'],['z',z2],['s']]:[['z',z1],['p'],['z',z2],['s'],['z',z1]]))}
  mains=spread(F,Math.min(fw?Math.min(nx,Math.max(1,Math.ceil(F.length*5/7))):nx,F.length),out.map(function(x,k){return ty[k]==='M'?k:-9}),fw);
  /* Gibt es weniger freie Tage als Wünsche, wechseln Ziel, Position und Kraft von Woche zu Woche. Das wichtigste Ziel bleibt so oft wie möglich. */
  (function(){var k,a;if(mains.length<1||mains.length>=W.length){return}
@@ -363,12 +361,19 @@ function genWeek(m){var P=S.prof,out=[[],[],[],[],[],[],[]],ty=[],n=weekNo(m),i,
  cap=age()<15?1:(brk?(age()<17?2:3):2);
  function near(k){return hard.some(function(h){return Math.abs(h-k)<=1})||(k===0&&dayHardPrev(m))||(k===6&&matchOn(addD(m,7)))}
  function hardN(){return hard.filter(function(k){return ty[k]!=='M'}).length}
- function wish(w,k,seed){var h=hardN()<cap&&!near(k)&&ty[k]==='F',o={mx:mx,mi:mi,used:used,n:n+seed,h:h},id=null,far=ty[k]==='F'&&!near(k)&&!matchOn(addD(m,k+2))&&!matchOn(addD(m,k+3)),z=w[1];
+ /* Kraft im Wechsel: ganzer Körper, Oberkörper, Beine. Rund um harte Tage zuerst der Oberkörper. Wer ins Studio kann, trainiert dort. */
+ function strong(k,x,far,o){var l=[POOL.full,POOL.upper,POOL.legs],i=((x%3)+3)%3,up,ord,j,r;
+  if(age()<15){return choose(x%2?['G35','G20']:['G34','G35'],o)}
+  up=used.some(function(y){return POOL.upper.indexOf(y)>-1});
+  ord=matchOn(addD(m,k+2))?[1,0,2]:(near(k)?(up?[0,1,2]:[1,0,2]):(k===6?(x%2?(up?[0,2,1]:[1,0,2]):[2,0,1]):(up&&i===1?[2,0,1]:[i,(i+1)%3,(i+2)%3])));
+  for(j=0;j<3;j++){r=choose(l[ord[j]].filter(function(id){return (id!=='G1'||(age()>=17&&(brk||far)))&&(!hasEq('gym')||MET[id].rq==='gym')}),o);if(r){return r}}
+  return null}
+ function wish(w,k,seed){var h=hardN()<cap&&!near(k)&&ty[k]==='F'&&!matchOn(addD(m,k+2)),o={mx:mx,mi:mi,used:used,n:n+seed,h:h},id=null,far=ty[k]==='F'&&!near(k)&&!matchOn(addD(m,k+2))&&!matchOn(addD(m,k+3)),z=w[1];
   if(z==='tempo'||z==='ausdauer'||w[0]==='r'){o.mi=0}
   if(w[0]==='p'){id=choose(POSP[P.po],o);return id?[id,'Position: '+POSN[P.po]]:[choose(['F15','F5','F12','F6'],o)||choose(['G35','G34'],o),'Technik']}
-  if(w[0]==='s'||z==='kraft'){o.h=o.h&&far;id=choose(strPool(n+k+seed,brk,far),o)||choose(['G35','G34','G20'],o);return [id,z==='kraft'?'Ziel: Kraft':'Kraft']}
+  if(w[0]==='s'||z==='kraft'){o.h=o.h&&far;id=strong(k,n+k+seed,far,o)||choose(['G35','G34','G20'],o);return [id,z==='kraft'?'Ziel: Kraft':'Kraft']}
   if(w[0]==='r'){id=choose(o.h?POOL.run:POOL.runE,o)||choose(POOL.runE,o);return [id,'Ausdauer']}
-  id=choose(goalPool(z,o.h),o)||choose(goalPool(z,false),o)||choose(POOL.tech,o);return [id,'Ziel: '+ZIN[z]]}
+  id=choose(goalPool(z,o.h),o)||choose(goalPool(z,false),o)||choose(POOL.tech,o);return [id,zl(z)]}
  /* Harte Wünsche zuerst auf die besten Tage */
  q=W.slice(0,mains.length).map(function(w,j){return {w:w,j:j,h:(w[0]==='z'&&(w[1]==='tempo'||w[1]==='ausdauer'))||w[0]==='r'}});
  q.sort(function(a,b){return (b.h-a.h)||(a.j-b.j)});
@@ -383,7 +388,7 @@ function genWeek(m){var P=S.prof,out=[[],[],[],[],[],[],[]],ty=[],n=weekNo(m),i,
  var add=W.slice(mains.length),slots=T.slice(),sl2=mains.filter(function(k){return !out[k].some(function(x){return MET[x[0]].h})});
  if(T.length>add.length){slots=spread(T,add.length)}
  add.forEach(function(w,j){var k,id=null,why,o={used:used,n:n+j,h:false,i:6},z=w[1];
-  why=w[0]==='p'?'Position: '+POSN[P.po]:(w[0]==='s'?'Kraft':(w[0]==='r'||z==='ausdauer'?'Rumpf':'Ziel: '+ZIN[z]));
+  why=w[0]==='p'?'Position: '+POSN[P.po]:(w[0]==='s'?'Kraft':(w[0]==='r'||z==='ausdauer'?'Rumpf':zl(z)));
   if(slots.length){k=slots.shift();o.mx=30;
    id=w[0]==='s'||z==='kraft'?choose(age()<15||used.some(function(x){return POOL.upper.indexOf(x)>-1})?['G36','G9']:POOL.upS,o)||choose(['G36'],o):(z==='tempo'?choose(['G42'],o):(z==='ausdauer'||w[0]==='r'?choose(['G36','G9'],o):(z==='kopf'?choose(['F9'],o)||choose(['F10'],o):(z==='mut'?choose(['F22','F20'],o):(z==='abschluss'?choose(['F12'],o):(w[0]==='p'?choose(PSH[P.po],o):choose(P.po==='tw'?['F7','F8']:POOL.short,o)))))));
    if(z==='tempo'){why='Schutz fürs Tempo'}

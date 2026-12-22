@@ -3,7 +3,7 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
   X-Robots-Tag: noindex, nofollow
 /
@@ -12,7 +12,7 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
-/app.*
+/a/*
   Cache-Control: public, max-age=31536000, immutable
 /app.webmanifest
   Cache-Control: no-cache
