@@ -1,5 +1,6 @@
 # Fertige statische Seite. Dazu eine kleine Funktion für die KI-Antworten.
 [build]
+  command = "true"
   publish = "site"
 
 [functions]
