@@ -1,3 +1,6 @@
-# Fertige statische Seite, es gibt keinen Bauschritt.
+# Fertige statische Seite. Dazu eine kleine Funktion für die KI-Antworten.
 [build]
   publish = "site"
+
+[functions]
+  directory = "netlify/functions"

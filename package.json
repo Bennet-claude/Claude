@@ -1,0 +1,9 @@
+{
+  "name": "trainings-zentrale",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "*",
+    "@netlify/blobs": "^10.0.0"
+  }
+}

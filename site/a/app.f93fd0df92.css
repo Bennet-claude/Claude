@@ -720,3 +720,10 @@ label.btn{cursor:pointer}
 .qr button:active{background:var(--fill)}
 @media (max-height:640px){.tr-hero{width:62px;height:62px;margin-bottom:12px}.tr-hero svg{width:32px;height:32px}.tr-h{font-size:27px}}
 @media (max-width:350px){.vs-ls{gap:18px}.vs-ls button{font-size:14px;white-space:nowrap}.dy{font-size:15px}.oc{padding:10px 12px;gap:11px}.tr-b{padding-left:16px;padding-right:16px}.qr button{font-size:15.5px;padding:8px 14px}}
+.comp .in{margin-top:12px}
+.kin{font-size:13.5px;line-height:1.35;color:var(--mu);text-align:center;padding:7px 8px 0}
+.kin b{font-weight:600}
+.kin button{position:relative;color:var(--bl);font-weight:500}
+.kin button::after{content:"";position:absolute;inset:-13px -10px}
+.qr button.go{background:var(--bl);color:#fff;box-shadow:none}
+.bb.ki::before{content:"KI";display:block;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mu);margin-bottom:2px}

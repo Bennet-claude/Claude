@@ -1,5 +1,5 @@
 /* Offline-Betrieb: Die Seite kommt frisch aus dem Netz, sonst aus dem Speicher. Es wird nichts gesendet. */
-var V='tz-b5bd882d4e',F=["/", "/a/app.bed27a3da1.js", "/a/app.8be54de251.css", "/icon-180.png", "/icon-192.png", "/app.webmanifest"];
+var V='tz-71e78ae4a6',F=["/", "/a/app.d79d490c66.js", "/a/app.f93fd0df92.css", "/icon-180.png", "/icon-192.png", "/app.webmanifest"];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(F)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x.indexOf('tz-')===0&&x!==V}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){var r=e.request,u=new URL(r.url);
