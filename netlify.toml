@@ -1,0 +1,3 @@
+# Fertige statische Seite, es gibt keinen Bauschritt.
+[build]
+  publish = "site"
