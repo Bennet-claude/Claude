@@ -6,6 +6,7 @@ Trainings-App für Fußballer: erst ein gemeinsamer Winterplan, danach ein Plan,
 - **Kein Tracking.** Keine Cookies, keine Statistik, keine Inhalte von anderen Anbietern. Die Regeln in `site/_headers` verbieten der Seite Verbindungen zu fremden Servern.
 - **KI nur, wenn man sie einschaltet, und erst ab 16.** Ohne KI folgen die Coaches festen Regeln. Mit KI gehen Frage, Position, Altersgruppe, Ziele, Material und die Einheiten von heute und morgen (auch eigene Workouts) an `netlify/functions/coach`. Die Funktion speichert keine Fragen und keine Antworten, sie zählt nur mit.
 - **Eigene Workouts aus einem Satz.** Klare Wünsche liest die App selbst auf dem Gerät. Nur besondere Wünsche gehen an die KI. Was die KI baut, prüfen Server und App noch einmal gegen feste Listen.
+- **Knie und Schulter.** Wer es einschaltet, bekommt jeden Tag eine kurze Pflege-Einheit. Die Auswahl bleibt auf dem Gerät und geht nicht an die KI.
 - **Schutzregeln.** Schmerzen, Krankheit, Essen, Mittel und Notlagen erkennt `guard.mjs` im Browser und auf dem Server. Dafür gibt es feste Antworten ohne KI.
 - **Offline.** Nach dem ersten Öffnen startet die App auch ohne Internet, nur die KI nicht.
 
