@@ -38,7 +38,7 @@ function txt(x,n){return typeof x==='string'?x.replace(/[\u0000-\u001f\u007f]/g,
 /* ---------- Fremde Daten säubern (Sicherung, Umzug, alter Stand) ---------- */
 function cleanLog(l){return (Array.isArray(l)?l:[]).filter(function(e){return e&&typeof e==='object'}).slice(0,30).map(function(e){return {t:+e.t||0,c:txt(e.c,20),w:txt(e.w,120),x:Array.isArray(e.x)?e.x.slice(0,6).map(function(z){return txt(String(z),90)}):[],u:e.u?1:0}})}
 function cleanSet(s){var o={lv:1,club:1,log:[],sl:{}},l;s=s&&typeof s==='object'?s:{};
- if(s.lv===2){o.lv=2}if(s.club===0){o.club=0}o.log=cleanLog(s.log);if(s.snd===0){o.snd=0}if(s.inst===1){o.inst=1}if(s.ai===1){o.ai=1}
+ if(s.lv===2){o.lv=2}if(s.club===0){o.club=0}o.log=cleanLog(s.log);if(s.snd===0){o.snd=0}if(s.inst===1){o.inst=1}if(s.ai===1){o.ai=1}if(s.nw===1){o.nw=1}
  l=s.sl;if(l&&typeof l==='object'){Object.keys(l).slice(0,200).forEach(function(k){if(RE_ID.test(k)&&(l[k]===1||l[k]===2)){o.sl[k]=l[k]}})}
  return o}
 /* Konto: Name, Nummer, Erklärung gesehen (ex), Einrichtung fertig (sn), dabei seit (sd) */
@@ -261,9 +261,9 @@ function trial(list,strict){var ms=weeksOf(list),sn=snapW(ms),b,a;
 /* Aushang: was der Trainerstab geändert hat (höchstens 30 Einträge, im Konto gespeichert) */
 function logAdd(c,w,list){var e={t:Date.now(),c:c,w:String(w||'').slice(0,120),x:list.slice(0,6).map(actText)},l=S.set.log;
  if(!Array.isArray(l)){l=S.set.log=[]}l.unshift(e);if(l.length>30){l.length=30}later();return e}
-/* Regeneration gehört ans Ende des Tages, auch wenn sie an der Stelle einer anderen Einheit eingetragen wurde */
+/* Regeneration gehört ans Ende des Tages, auch wenn sie an der Stelle einer anderen Einheit eingetragen wurde. Ganz zum Schluss kommt die Pflege für Knie und Schulter. */
 function restLast(list){var o={};list.forEach(function(a){if(a.op==='own'||a.op==='swap'||a.op==='add'){o[a.d]=1}});
- Object.keys(o).forEach(function(d){var l=ids(d),r=l.filter(function(id){return SES[id].own&&SES[id].kind==='R'&&!isDone(d,id)}),n=l.filter(function(id){return r.indexOf(id)<0}).concat(r);if(r.length&&n.join()!==l.join()){setIds(d,n)}})}
+ Object.keys(o).forEach(function(d){var l=ids(d),r=l.filter(function(id){return SES[id].own&&SES[id].kind==='R'&&!isDone(d,id)}).concat(l.filter(function(id){return isCr(id)&&!isDone(d,id)})),n=l.filter(function(id){return r.indexOf(id)<0}).concat(r);if(r.length&&n.join()!==l.join()){setIds(d,n)}})}
 /* meta {c: Coach, w: Grund, src: Quelle}: nur dann steht die Änderung im Aushang.
    Rückgängig gilt nur bis zur nächsten Änderung am Plan (live), damit nichts Neueres überschrieben wird. */
 function applyUndoable(list,meta){var ms=weeksOf(list),sn=snapW(ms),done=[],lg=null;undoBuf=null;
@@ -1034,7 +1034,7 @@ function heroCard(t){var l=ids(t),op=openOf(t),all=l.filter(function(id){return 
  if(op.length){id=op[0];s=SES[id];
   m=[esc(s.dur),esc(srcOf(t,id)),mt(id).h?'<em>Hart</em>':''].filter(Boolean).join(' · ');
   if(/^M/.test(id)){return stage(BU[offOf(id)],(id==='M2'?'Spieltag':'Heute mit dem Team')+(all.length>1?' · '+(all.indexOf(id)+1)+' von '+all.length:''),s.name,id==='M2'?focusOf(t)||shortG(s.goal):shortG(s.goal),'',moBox(coverOf(id)),'<div class="st-2"><button class="st-go" data-mgo="'+id+'">'+(id==='M2'?'Matchplan holen':'Drei Ziele holen')+'</button><button class="st-s" data-tick="'+t+'|'+id+'">'+(id==='M2'?'Spiel ist gespielt':'Training ist erledigt')+'</button></div>')}
-  return stage(BU[offOf(id)],(rest?'Ruhetag · ':'Als Nächstes · ')+(all.indexOf(id)+1)+' von '+all.length,s.name,op.length===all.length?(focusOf(t)||shortG(s.goal)):shortG(s.goal),m,moBox(coverOf(id)),'<button class="st-go" data-live="'+t+'|'+id+'">'+ic('play')+'Starten</button>')}
+  return stage(BU[offOf(id)],(rest?'Ruhetag · ':'Als Nächstes · ')+(all.indexOf(id)+1)+' von '+all.length,s.name,op.length===all.length&&!s.own?(focusOf(t)||shortG(s.goal)):shortG(s.goal),m,moBox(coverOf(id)),'<button class="st-go" data-live="'+t+'|'+id+'">'+ic('play')+'Starten</button>')}
  if(!all.length){return stage(BU.regen,'Heute','Ruhetag','Dein Körper wird heute stärker. Schlaf, iss gut und geh eine Runde.','',moBox('breath'),dayDone(t)?'':'<button class="st-go" data-tick="'+t+'|'+l[0]+'">'+ic('check')+'Ruhetag eingehalten</button>')}
  return stage(BU.taktik,'Tag '+(l.every(function(i){return isDone(t,i)})?'geschafft':'fast geschafft'),advOf(t)?'Feierabend':'Alles erledigt',advOf(t)?'Deine Aufgabe für den Abend steht unten. Danach schlafen.':'Dein Berater schaut kurz mit dir zurück und hat eine Aufgabe für den Abend.',all.length+(all.length===1?' Einheit':' Einheiten')+' · '+Math.round(all.reduce(function(p,i){return p+minOf(t,i)},0))+' Min',moBox('cheer'),advOf(t)?'':'<button class="st-go" data-visit="1">Berater treffen</button>')}
 function tomorrow(t){var d=addD(t,1),l=ids(d);if(!l.length){return ''}
@@ -1043,7 +1043,7 @@ function stab(){return '<h2 class="sh">Dein Trainerstab</h2><div class="avs">'+C
 /* Rundes Profilzeichen: Nummer, sonst erster Buchstabe */
 function meBtn(tag){var n=acctNo(),nm=S.acct.nm||'';return '<'+(tag||'span')+' class="me"'+(tag==='button'?' data-go="pass" aria-label="Spielerpass"':'')+'>'+(n||esc(nm.charAt(0))||ic('user'))+'</'+(tag||'span')+'>'}
 VW.start=function(){var t=today(),m=mon(t),l=ids(t),h,mi=dayMin(t),pl=chkPlain(t);
- h='<div class="hd"><div><p class="dt">'+dlong(t)+'</p><h1 class="lt">Heute</h1></div>'+meBtn('button')+'</div>'+heroCard(t);
+ h='<div class="hd"><div><p class="dt">'+dlong(t)+'</p><h1 class="lt">Heute</h1></div>'+meBtn('button')+'</div>'+nwCard(t)+heroCard(t);
  h+='<h2 class="sh">Dein Tag<small>'+(l.length?(mi?mi+' Min':'frei'):'')+'</small></h2>'+(pl?'':chkRes(t,true)+'<div style="height:14px"></div>')+'<div class="list">'+(pl?chkRow(t):'')+l.map(function(id){return sesRowT(t,id)}).join('')+'<button class="row tap addr" data-padd="'+t+'"><span class="ico pl">'+ic('plus')+'</span><span class="rt"><b>'+(l.length?'Etwas dazunehmen':'Einheit eintragen')+'</b></span></button></div>'+fbCard(t);
  h+=instCard()+'<h2 class="sh">Diese Woche<small>KW '+kw(m)+'</small></h2><div class="card">'+ringsInner(m)+'</div>';
  h+=tomorrow(t)+stab();
@@ -1458,11 +1458,13 @@ var LEGA=['be','po','gk'],UPA=['br','ru','sg','am','ok'],SORE=/^(bss|copenhagen|
 var KN={1:'leicht',2:'normal',3:'hart'};
 function exA(k){var x=EXM[k];return x?x[0]:''}
 function arL(a,p){return AR[a][p]||AR[a].home}
+/* Ist die Schulter empfindlich, nimmt die App im Studio sanftere Übungen */
+function crSwap(l,p){return p!=='gym'||crOn().indexOf('sc')<0?l:l.map(function(z){return z[0]==='schraeg'?['kh_bank'].concat(z.slice(1)):(z[0]==='dips'?['facepull',3,'15','Pause 60 Sek.',1.7]:z)})}
 /* Baustein zu einer Übung, egal in welchem Bereich sie steht */
 function exB(k,p){var r=null,q;[p,'gym','bar','home'].some(function(z){return Object.keys(AR).some(function(a){return (AR[a][z]||[]).some(function(x){if(x[0]===k){r=x;return true}return false})})});if(r){return r}
  q=defP(k,1);if(/^\d+×/.test(q[0])){return [k,+/^(\d+)/.exec(q[0])[1],q[0].replace(/^\d+×\s?/,''),q[1]||'Pause 60 Sek.',2]}return [k,3,'10','Pause 60 Sek.',2]}
 /* Einen Bereich füllen. x: {a Bereich, k Härte, ex genannte Übungen, only nur diese} */
-function wFill(x,p,min,seed,seen,no,sx,tk){var y=age()<17,l=arL(x.a,p).slice(),o=[],sum=0,left=min,hd,r,named=(x.ex||[]).map(function(k){return exB(p!=='gym'&&EXM[k]&&/g/.test(EXM[k][1])&&NOG[k]?NOG[k]:k,p)}),mx=x.k===1?3:6,first=true,ord=l.map(function(z){return z[0]}).filter(function(z){return no.indexOf(z)<0});
+function wFill(x,p,min,seed,seen,no,sx,tk){var y=age()<17,l=crSwap(arL(x.a,p).slice(),p),o=[],sum=0,left=min,hd,r,named=(x.ex||[]).map(function(k){return exB(p!=='gym'&&EXM[k]&&/g/.test(EXM[k][1])&&NOG[k]?NOG[k]:k,p)}),mx=x.k===1?3:6,first=true,ord=l.map(function(z){return z[0]}).filter(function(z){return no.indexOf(z)<0});
  l=l.filter(function(z){return no.indexOf(z[0])<0&&!named.some(function(q){return q[0]===z[0]})&&!(x.k===1&&LEGA.indexOf(x.a)>-1&&SORE.test(z[0]))&&!crBad(z[0])});
  if(!named.length&&l.length>2){hd=l.shift();r=seed%l.length;l=[hd].concat(l.slice(r),l.slice(0,r))}
  if(x.only){l=[]}
@@ -1888,6 +1890,23 @@ VW.care=function(){var on=crOn(),n=on.length>1?['14','10']:['7','5'],h=topBack('
  h+='<h2 class="sh">Das reizt am meisten</h2><div class="list pl"><div class="row"><span class="rt"><b>Schulter</b><span>Dips, Muscle-ups und tiefes Bankdrücken. Besser: Kurzhanteln mit den Handflächen zueinander, Liegestütze und Rudern.</span></span></div><div class="row"><span class="rt"><b>Knie</b><span>Sprünge, Beinstrecker und Knien auf hartem Boden. Laufen und Fußball gehen, solange die Regel passt.</span></span></div></div><p class="note">Bei solchen Übungen siehst du ab jetzt einen Hinweis.</p>';
  h+='<h2 class="sh">Zum Arzt oder zur Physio</h2><div class="list pl"><div class="row"><span class="rt"><b>Einmal anschauen lassen</b><span>Woher der Schmerz kommt, sieht nur jemand, der dich untersucht. Das gilt auch, wenn es nach zwei Wochen nicht besser ist.</span></span></div><div class="row"><span class="rt"><b>Gleich hingehen</b><span>Nach einem Sturz, bei Schwellung, Humpeln, Taubheit, plötzlichem Kraftverlust oder Schmerz nachts und in Ruhe.</span></span></div></div>';
  return h+'<h2 class="sh">Woher das kommt</h2><p class="note">Knie: Studie mit 130 Jugendlichen in Dänemark (2025). Ein eigenes Übungsprogramm half dort nicht besser als die übliche Behandlung mit Gleichgewicht, Dehnen und Beratung. Die eine perfekte Übung gibt es also nicht.</p><p class="note">Schulter: Studie mit 660 Handballern in Norwegen (2017). Mit zehn Minuten Schulterübungen dreimal pro Woche hatten 17 statt 23 Prozent Schulterprobleme.</p>'};
+
+/* Teil 8c: Karte „Neu“ auf der Startseite. Nur für Konten, die es vor dieser Fassung schon gab. Ein Tipp trägt alles ein. */
+var NWD='2026-12-23',NWT='heute normal Brust, bisschen Beine, danach Regeneration im Gym',NW={a:1,b:1};
+function nwItems(t){var l=[],c=chkOf(t);if(!S.acct.sd||S.acct.sd>NWD||S.set.nw===1||t>'2027-01-20'){return l}
+ if(crOn().length<2){l.push('a')}
+ if(t===NWD&&age()>=15&&!matchOn(t)&&!(c&&c.k==='st')&&!ids(t).some(function(id){return SES[id].own&&flat(id,1).some(function(x){return EXM[x[0]]&&exA(x[0])==='br'})})){l.push('b')}
+ return l}
+function nwCard(t){var l=nwItems(t),on=l.filter(function(k){return NW[k]});if(!l.length){return ''}
+ return '<div class="card nw"><span class="nw-k">Neu</span><h2>'+(l.length>1?'Das kommt in deinen Plan':(l[0]==='a'?'Jeden Tag kurz pflegen':'Dein Workout für heute'))+'</h2>'+l.map(function(k){var a=k==='a';return '<button class="nw-r" data-nwsw="'+k+'" role="switch" aria-checked="'+!!NW[k]+'">'+exIco(a?'v_wallsit':'bank')+'<span class="rt"><b>'+(a?'Knie und Schulter':'Workout für heute')+'</b><span>'+(a?'Jeden Tag 10 bis 14 Minuten. Bei Osgood-Schlatter und wenn die Schulter vorn zieht.':'Brust normal, Beine leicht, danach Regeneration im Gym')+'</span></span><span class="sw'+(NW[k]?' on':'')+'" aria-hidden="true"><i></i></span></button>'}).join('')+
+ '<button class="btn" data-nwgo="1"'+(on.length?'':' disabled')+'>In meinen Plan eintragen</button><button class="nw-n" data-nwno="1">Nein danke</button></div>'}
+function nwActions(A){
+ A.nwsw=function(k){NW[k]=NW[k]?0:1;render(true)};
+ A.nwno=function(){S.set.nw=1;flush();render(true)};
+ A.nwgo=function(){var t=today(),l=nwItems(t).filter(function(k){return NW[k]}),w,o,n=0;if(!l.length){return}
+  if(l.indexOf('a')>-1){crSet(['kr','sc'])}
+  if(l.indexOf('b')>-1){w=wishRead(NWT,t);o=w?wishPlan(w):null;if(o&&o.acts.length&&!trial(o.acts).block){n=applyUndoable(o.acts,{c:'athletik',w:'Dein Wunsch'})}}
+  S.set.nw=1;flush();render(true);toast(n?'Alles steht in deinem Plan':(l.indexOf('a')>-1?'Knie und Schulter stehen jetzt jeden Tag im Plan':'Das ging nicht. Schreib es dem Athletik-Coach.'))}}
 
 /* Teil 10: Geführtes Training. Eine Übung nach der anderen, Sätze zählen, Pause läuft von selbst, Intervalle mit Ansage.
    Der Stand liegt nur auf diesem Gerät (tz1lv), damit man nach einer Unterbrechung weitermachen kann. */
@@ -2375,7 +2394,7 @@ A.expl=function(k){var e=LIB[k];if(!e){return}chatGo('uebung','Erkläre mir: '+e
 A.brk=function(id){if(!SES[id]){return}chatGo('uebung','Erkläre mir „'+SES[id].name+'“',function(){cExS(id)})};
 A.q=function(i){chPick(i)};
 A.mgo=function(id){chatGo('taktik',id==='M2'?'Matchplan fürs Spiel':'Ziele für heute',id==='M2'?cMatch:cGoals)};
-ovActions(A);lvActions(A);aiActions(A);
+nwActions(A);ovActions(A);lvActions(A);aiActions(A);
 document.addEventListener('click',function(e){var t=e.target,k;
  while(t&&t!==document.body&&t!==document){if(t.dataset){for(k in t.dataset){if(Object.prototype.hasOwnProperty.call(A,k)){if(t.disabled){return}A[k](t.dataset[k],t);return}}}t=t.parentNode}});
 document.addEventListener('input',function(e){var t=e.target,p;if(!t||!t.dataset){return}
@@ -2394,7 +2413,7 @@ function boot(){load();BOOTED=1;sweep();
  /* Offline-Betrieb und Symbol: nur auf der echten Seite */
  if(!IOS){var l=document.createElement('link');l.rel='manifest';l.href='/app.webmanifest';document.head.appendChild(l)}
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('/sw.js').catch(function(){})}}
-if(window.__TZTEST){window.__TZ={crOn:crOn,crSet:crSet,crHint:crHint,crBad:crBad,isCr:isCr,wishRead:wishRead,tweakRead:tweakRead,wishPlan:wishPlan,mkMix:mkMix,mkReg:mkReg,wScan:wScan,wAnch:wAnch,aiWk:aiWk,EXM:EXM,flat:flat,edgeOf:edge,A:A,guard:guard,intent:intent,aiSend:aiSend,aiBody:aiBody,maskT:maskT,aiSes:aiSes,tpOn:tpOn,TP:TP,S:function(){return S},OV:OV,CH:CH,CO:CO,LIB:LIB,SES:SES,MET:MET,STEPS:STEPS,TOUR:TOUR,INV:INV,ids:ids,genWeek:genWeek,genClear:genClear,render:render,today:today,addD:addD,mon:mon,isDone:isDone,toggleDone:toggleDone,wk:wk,codeMake:codeMake,codeRead:codeRead,edge:edge,wcheck:wcheck,flush:flush,lvStart:lvStart,LV:function(){return LV},mkW:mkW,advOf:advOf,whyOf:whyOf,focusOf:focusOf,xk:xk,mvOf:mvOf,adopt:adopt,expObj:expObj,backupLoad:backupLoad,setS:function(o){S=o;genClear()},view:function(){return view},go:function(o){Object.keys(o).forEach(function(k){if(k==='view'){view=o[k]}else if(k==='root'){root=o[k]}else if(k==='det'){det=o[k]}else if(k==='pk'){pk=o[k]}else if(k==='selBu'){selBu=o[k]}else if(k==='exk'){exk=o[k]}else if(k==='chatCo'){chatCo=o[k]}else if(k==='allm'){allm=o[k]}});render(true)}}}
+if(window.__TZTEST){window.__TZ={nwItems:nwItems,crOn:crOn,crSet:crSet,crHint:crHint,crBad:crBad,isCr:isCr,wishRead:wishRead,tweakRead:tweakRead,wishPlan:wishPlan,mkMix:mkMix,mkReg:mkReg,wScan:wScan,wAnch:wAnch,aiWk:aiWk,EXM:EXM,flat:flat,edgeOf:edge,A:A,guard:guard,intent:intent,aiSend:aiSend,aiBody:aiBody,maskT:maskT,aiSes:aiSes,tpOn:tpOn,TP:TP,S:function(){return S},OV:OV,CH:CH,CO:CO,LIB:LIB,SES:SES,MET:MET,STEPS:STEPS,TOUR:TOUR,INV:INV,ids:ids,genWeek:genWeek,genClear:genClear,render:render,today:today,addD:addD,mon:mon,isDone:isDone,toggleDone:toggleDone,wk:wk,codeMake:codeMake,codeRead:codeRead,edge:edge,wcheck:wcheck,flush:flush,lvStart:lvStart,LV:function(){return LV},mkW:mkW,advOf:advOf,whyOf:whyOf,focusOf:focusOf,xk:xk,mvOf:mvOf,adopt:adopt,expObj:expObj,backupLoad:backupLoad,setS:function(o){S=o;genClear()},view:function(){return view},go:function(o){Object.keys(o).forEach(function(k){if(k==='view'){view=o[k]}else if(k==='root'){root=o[k]}else if(k==='det'){det=o[k]}else if(k==='pk'){pk=o[k]}else if(k==='selBu'){selBu=o[k]}else if(k==='exk'){exk=o[k]}else if(k==='chatCo'){chatCo=o[k]}else if(k==='allm'){allm=o[k]}});render(true)}}}
 boot();
 
 })();
