@@ -474,9 +474,12 @@ function focusOf(d){var g=genDay(d),l=ids(d).filter(function(x){return !isCr(x)}
 function replan(np){var t=today(),i,d,l,keep;
  for(i=1;i<=56;i++){d=addD(t,-i);if(S.acct.sd&&d<S.acct.sd){break}if(!wk(d).pl[d]){l=ids(d);if(l.length){wk(d,true).pl[d]=l}}}
  keep=ids(t).filter(function(id){return isDone(t,id)});
+ var mine={};Object.keys(S.W).forEach(function(m){Object.keys(S.W[m].pl).forEach(function(q){if(q>=t){l=ids(q).filter(function(id){return SES[id].own&&!SES[id].vr&&!(q===t&&isDone(q,id))});if(l.length){mine[q]=l}}})});
  Object.keys(S.W).forEach(function(m){Object.keys(S.W[m].pl).forEach(function(d){if(d>=t){delete S.W[m].pl[d]}})});
  S.prof=cleanProf(np);S.prof.x=(S.prof.x||0)+1;genClear();
  if(keep.length){l=genDay(t).map(function(x){return x[0]});wk(t,true).pl[t]=keep.concat(l.filter(function(x){return keep.indexOf(x)<0}))}
+ /* Eigene Workouts bleiben stehen. Ersetzt eins eine Einheit aus dem Plan, kommt sie nicht zurück. */
+ Object.keys(mine).forEach(function(q){var a=mine[q],g=ids(q).filter(function(id){return isDone(q,id)||!a.some(function(x){return SES[x].org===id})});wk(q,true).pl[q]=g.concat(a);restLast([{op:'own',d:q}])});
  undoBuf=null;sweep();flush()}
 
 /* Regeln fürs Training, für alle verständlich */
@@ -2248,7 +2251,7 @@ function ansRows(p){return '<div class="list set">'+STEPS.filter(function(x){ret
 function tpRow(p){if(!TP||today()>TP.to){return ''}return '<button class="row tap vr2" data-tpsw="1" role="switch" aria-checked="'+(p.tp!==0)+'"><span class="rt"><b>Winterplan</b></span><span class="rv">'+(p.tp!==0?'an, bis '+dm(TP.to):'aus')+'</span>'+chev()+'</button>'}
 VW.pass=function(){return '<h1 class="lt" style="margin-bottom:16px">Spielerpass</h1>'+passCard()+'<h2 class="sh">Deine Angaben</h2>'+ansRows(S.prof).replace(/data-suedit="/g,'data-suopen="')+'<p class="note">Daraus entsteht dein Plan. Tippe etwas an, um es zu ändern.</p><h2 class="sh">Konto</h2><div class="list set">'+mrow('save','Sicherung und neues Handy','','data','var(--re-g)')+mrow('lock','Datenschutz und Hinweise','','priv','var(--gy-g)')+'</div><button class="btn red" style="margin-top:14px" data-reset="1">'+(armed?'Wirklich alles löschen?':'Konto löschen')+'</button>'+(armed?'<p class="note">Das löscht Plan, Haken, Werte und Angaben auf diesem Gerät. Tippe noch einmal zum Bestätigen.</p>':'')};
 VW.prof=function(){if(!PD){PD=cleanProf(S.prof)}var ch=JSON.stringify(PD)!==JSON.stringify(cleanProf(S.prof));
- return topBack('Plan anpassen','Tippe an, was sich geändert hat.')+ansRows(PD)+'<button class="btn" style="margin-top:16px" data-replan="1">'+(ch?'Plan neu bauen':'Plan ab heute neu bauen')+'</button><p class="note">Vergangene Tage bleiben, wie sie sind. Was du ab heute selbst geändert hast, wird ersetzt.</p>'};
+ return topBack('Plan anpassen','Tippe an, was sich geändert hat.')+nwCard(today())+ansRows(PD)+'<button class="btn" style="margin-top:16px" data-replan="1">'+(ch?'Plan neu bauen':'Plan ab heute neu bauen')+'</button><p class="note">Vergangene Tage bleiben, wie sie sind. Eigene Workouts auch. Andere Änderungen ab heute werden ersetzt.</p>'};
 /* ---------- Sicherung ---------- */
 function expObj(){return {app:'trainings-zentrale',v:1,W:S.W,set:S.set,acct:S.acct,prof:S.prof,own:S.own}}
 VW.data=function(){return topBack('Sicherung','Dein Konto liegt nur auf diesem Gerät. Mit einer Sicherung nimmst du es auf ein neues Handy mit.')+
@@ -2298,7 +2301,7 @@ function ovActions(A){
  A.suedit=function(k){OV.ed=1;OV.p=stepI(k);OV.dir=1;ovShow('set')};
  A.suopen=function(k){PD=cleanProf(S.prof);push('prof');A.suedit(k)};
  A.tpsw=function(){if(view!=='prof'){PD=cleanProf(S.prof);push('prof')}PD.tp=PD.tp===0?1:0;render(true)};
- A.replan=function(){var np=PD||S.prof;replan(np);PD=null;stk=[];nav='n-tb';view=root='week';wkM=mon(today());render();toast('Dein Plan ist neu gebaut')};
+ A.replan=function(){var np=PD||S.prof,nw=nwItems(today()).length;function sg(){var o=[],i,d;for(i=0;i<28;i++){d=addD(today(),i);o.push(ids(d).join())}return o.join('|')}var a=sg(),same;replan(np);same=a===sg();PD=null;stk=[];nav='n-tb';view=root=nw?'start':'week';wkM=mon(today());render();window.scrollTo(0,0);toast(nw?'Plan neu gebaut. Neues trägst du hier oben ein.':(same?'Dein Plan bleibt gleich, weil sich deine Angaben nicht geändert haben':'Dein Plan ist neu gebaut'))};
  A.fingo=function(){if((IOS||ANDR)&&!standalone()){OV.dir=1;ovShow('inst');return}A.instx()};
  A.instx=function(){ovClose();view=root='start';stk=[];render();toast('Willkommen im Verein')};
  A.dip=function(){var d=DIP;if(!d){return}DIP=null;d.prompt();Promise.resolve(d.userChoice).then(function(r){if(r&&r.outcome==='accepted'){S.set.inst=1;later()}if(OV.m==='inst'){A.instx()}else{render(true)}},function(){})};
@@ -2403,7 +2406,7 @@ document.addEventListener('input',function(e){var t=e.target,p;if(!t||!t.dataset
  else if(t.dataset.note!==undefined){p=t.dataset.note.split('|');setNote(p[0],p[1],t.value.slice(0,1000))}});
 function typing(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))}
 var LASTD=today();
-document.addEventListener('visibilitychange',function(){if(document.hidden){flush();return}if(LASTD!==today()){LASTD=today();wkM=null}if(view!=='chat'&&!typing()&&!OV.m&&!LV&&S.acct.sn){render(true)}});
+document.addEventListener('visibilitychange',function(){if(document.hidden){flush();return}if(SWR&&SWR.update){try{SWR.update().catch(function(){})}catch(e){}}newV();if(LASTD!==today()){LASTD=today();wkM=null}if(view!=='chat'&&!typing()&&!OV.m&&!LV&&S.acct.sn){render(true)}});
 window.addEventListener('pagehide',flush);
 /* Zwei offene Fenster: Der neuere Stand gewinnt */
 window.addEventListener('storage',function(e){if(e.key===KEY&&e.newValue&&!OV.m&&!LV){load();genClear();if(!typing()){render(true)}}});
@@ -2412,7 +2415,11 @@ function boot(){load();BOOTED=1;sweep();
  introMaybe();if(S.acct.sn&&profOk(S.prof)){render(true);if(!lsSet('tz1t','1')){toast('Dein Browser speichert hier nichts. Öffne die App in einem normalen Fenster.')}}
  /* Offline-Betrieb und Symbol: nur auf der echten Seite */
  if(!IOS){var l=document.createElement('link');l.rel='manifest';l.href='/app.webmanifest';document.head.appendChild(l)}
- if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('/sw.js').catch(function(){})}}
+ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('/sw.js').then(function(r){SWR=r}).catch(function(){})}}
+var SWR=null,NEWV=0;
+/* Eine neue Fassung ist da: sofort neu laden, außer er trainiert oder schreibt gerade. Dann beim nächsten Wechsel zur App. */
+function newV(){if(!NEWV||LV||OV.m||CH.on||typing()){return}flush();location.reload()}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.tz==='neu'){if(e.ports[0]){e.ports[0].postMessage(1)}NEWV=1;newV()}})}
 if(window.__TZTEST){window.__TZ={nwItems:nwItems,crOn:crOn,crSet:crSet,crHint:crHint,crBad:crBad,isCr:isCr,wishRead:wishRead,tweakRead:tweakRead,wishPlan:wishPlan,mkMix:mkMix,mkReg:mkReg,wScan:wScan,wAnch:wAnch,aiWk:aiWk,EXM:EXM,flat:flat,edgeOf:edge,A:A,guard:guard,intent:intent,aiSend:aiSend,aiBody:aiBody,maskT:maskT,aiSes:aiSes,tpOn:tpOn,TP:TP,S:function(){return S},OV:OV,CH:CH,CO:CO,LIB:LIB,SES:SES,MET:MET,STEPS:STEPS,TOUR:TOUR,INV:INV,ids:ids,genWeek:genWeek,genClear:genClear,render:render,today:today,addD:addD,mon:mon,isDone:isDone,toggleDone:toggleDone,wk:wk,codeMake:codeMake,codeRead:codeRead,edge:edge,wcheck:wcheck,flush:flush,lvStart:lvStart,LV:function(){return LV},mkW:mkW,advOf:advOf,whyOf:whyOf,focusOf:focusOf,xk:xk,mvOf:mvOf,adopt:adopt,expObj:expObj,backupLoad:backupLoad,setS:function(o){S=o;genClear()},view:function(){return view},go:function(o){Object.keys(o).forEach(function(k){if(k==='view'){view=o[k]}else if(k==='root'){root=o[k]}else if(k==='det'){det=o[k]}else if(k==='pk'){pk=o[k]}else if(k==='selBu'){selBu=o[k]}else if(k==='exk'){exk=o[k]}else if(k==='chatCo'){chatCo=o[k]}else if(k==='allm'){allm=o[k]}});render(true)}}}
 boot();
 
