@@ -362,6 +362,7 @@ body.chat #nb b{display:none}
 .prop .fl{font-size:14.5px;line-height:1.4;color:var(--wat);margin-top:8px}
 .prop .now{font-size:14.5px;line-height:1.55;color:var(--mu);margin-top:11px;padding-top:11px;border-top:.5px solid var(--ln)}
 .prop>.btn{margin-top:13px}
+.wkc+.wkc{margin-top:18px;padding-top:16px;border-top:.5px solid var(--ln)}
 .wkh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:7px}
 .wkh b{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
 .wkh span{font-size:14px;color:var(--mu);white-space:nowrap}
@@ -529,6 +530,7 @@ body.ovl{overflow:hidden}
 @keyframes dmB3{0%,63%{opacity:0}67%,96%{opacity:1}100%{opacity:0}}
 .dm-five{display:flex;gap:10px;margin-bottom:14px}
 .dm-five .ico{border-radius:50%}
+.dm-u{width:fit-content;max-width:84%;margin:0 0 10px auto;padding:9px 15px 10px;border-radius:20px 20px 7px;background:#0A6CFF;color:#fff;font-size:16px;line-height:1.36}
 .dm-log{display:flex;gap:13px;align-items:flex-start;background:var(--card);border-radius:var(--r);padding:16px 18px}
 .dm-log .dot{margin-top:5px;background:var(--be)}
 .dm-log b{display:block;font-size:16px;font-weight:600;line-height:1.3}
