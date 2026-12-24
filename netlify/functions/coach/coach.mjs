@@ -1,13 +1,13 @@
 /* Antworten der Coaches und Wochenpläne mit KI. Speichert keine Fragen und keine Antworten, schreibt nichts davon ins Protokoll.
    Alles außer der Nachricht selbst wird gegen feste Listen geprüft. */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { getStore } from '@netlify/blobs';
 import { SES, EX } from './data.mjs';
 import { guard, maskT } from './guard.mjs';
 
 const MODEL = 'claude-haiku-5-5';
-const DAY = 60, MONTH = 1200; // Grenzen für alle zusammen, damit die kostenlosen Credits reichen
+const DAY = 60, MONTH = 1200, NET = 25; // Grenzen für alle zusammen, damit die kostenlosen Credits reichen. NET: pro Tag und Internetanschluss, damit niemand allein alles verbraucht
 const CODE = 'anpfiff26';
 const CO = {
   belastung: ['Belastungs-Coach', 'Du achtest darauf, dass der Spieler genug macht und nicht zu viel: Belastung, Ruhetage, Schlaf, Erholung.', /^R/],
@@ -198,11 +198,11 @@ export function weekOut(a, q, list) {
   }).filter(Boolean);
   return d.length ? { t: tx(a.satz, 170), d } : null;
 }
-async function week(b) {
+async function week(b, ip) {
   const q = cleanW(b);
   if (!q) return out(400, { e: 'form' });
   if (!process.env.ANTHROPIC_BASE_URL && !process.env.ANTHROPIC_API_KEY) return out(503, { e: 'aus' });
-  const full = await count();
+  const full = await count(ip);
   if (full) return out(429, { e: full });
   const list = poolW(q), sys = systemW(q, list), ai = new Anthropic({ timeout: 20000, maxRetries: 0 }), base = { model: MODEL, max_tokens: 1200, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: 'Plane die Woche.' }] };
   let r, a = null;
@@ -220,31 +220,41 @@ async function week(b) {
   if (!w) { console.error('woche', 'leer', r.stop_reason); return out(502, { e: 'leer' }); }
   return out(200, w);
 }
-/* Zählt nur, wie viele Fragen es gab. Jede Frage ist ein leerer Eintrag mit Zufallsnamen. */
-async function count() {
+/* Grobe Gruppe eines Internetanschlusses: eine von 4096, jeden Tag neu gemischt. Hunderttausende Anschlüsse teilen sich eine, die IP-Adresse lässt sich daraus nicht zurückrechnen. */
+export function group(ip, day) {
+  const s = String(ip ?? '').trim().toLowerCase();
+  if (!s) return '';
+  return createHash('sha256').update(day + '|' + (s.includes(':') && !s.includes('.') ? s.split(':').slice(0, 4).join(':') : s)).digest('hex').slice(0, 3);
+}
+/* Zählt nur, wie viele Fragen es gab. Jede Frage ist ein leerer Eintrag aus Tag, Gruppe und Zufallsnamen. */
+async function count(ip) {
   const now = new Date(), mo = now.toISOString().slice(0, 7), da = now.toISOString().slice(8, 10), st = getStore({ name: 'ki-zaehler', consistency: 'strong' });
   const { blobs } = await st.list({ prefix: mo + '/' });
   if (blobs.length >= MONTH) return 'monat';
   if (blobs.filter((b) => b.key.startsWith(mo + '/' + da + '-')).length >= DAY) return 'tag';
-  await st.set(mo + '/' + da + '-' + randomUUID(), '1');
+  const g = group(ip, mo + da), me = mo + '/' + da + '-' + (g ? g + '-' : '');
+  if (g && blobs.filter((b) => b.key.startsWith(me)).length >= NET) return 'tag';
+  await st.set(me + randomUUID(), '1');
   if (!blobs.length) { const old = (await st.list()).blobs.filter((b) => !b.key.startsWith(mo + '/')); await Promise.all(old.slice(0, 900).map((b) => st.delete(b.key))); }
   return '';
 }
-export default async (req) => {
+export default async (req, ctx) => {
   try {
+    const ip = ctx && ctx.ip;
     if (req.method !== 'POST') return out(405, { e: 'methode' });
     const o = req.headers.get('origin');
     if (!o || new URL(o).host !== new URL(req.url).host || req.headers.get('x-tz') !== CODE) return out(403, { e: 'zugang' });
+    if (+req.headers.get('content-length') > 36000) return out(413, { e: 'lang' });
     const raw = await req.text();
     if (raw.length > 9000) return out(413, { e: 'lang' });
     let b; try { b = JSON.parse(raw); } catch { return out(400, { e: 'form' }); }
-    if (b && b.k === 'woche') return await week(b);
+    if (b && b.k === 'woche') return await week(b, ip);
     const q = clean(b);
     if (!q) return out(400, { e: 'form' });
     const g = q.m.filter((x) => x.role === 'user').map((x) => guard(x.content)).filter(Boolean).pop();
     if (g) return out(200, { g });
     if (!process.env.ANTHROPIC_BASE_URL && !process.env.ANTHROPIC_API_KEY) return out(503, { e: 'aus' });
-    const full = await count();
+    const full = await count(ip);
     if (full) return out(429, { e: full });
     const list = offer(q);
     const ai = new Anthropic({ timeout: 20000, maxRetries: 0 }), base = { model: MODEL, thinking: { type: 'disabled' }, messages: q.m };

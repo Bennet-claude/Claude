@@ -1,5 +1,5 @@
 /* Offline-Betrieb: Die Seite kommt frisch aus dem Netz, sonst aus dem Speicher. Es wird nichts gesendet. */
-var V='tz-b593dfbb08',F=["/", "/a/app.ff3133e204.js", "/a/app.154dbe89e5.css", "/icon-180.png", "/icon-192.png", "/app.webmanifest"];
+var V='tz-a7b402fbb3',F=["/", "/a/app.8f2a7abc90.js", "/a/app.154dbe89e5.css", "/icon-180.png", "/icon-192.png", "/app.webmanifest"];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(F)}).then(function(){return self.skipWaiting()}))});
 function tell(c){return new Promise(function(ok){var h=new MessageChannel(),t=setTimeout(function(){if(c.navigate){c.navigate(c.url).catch(function(){})}ok()},1500);h.port1.onmessage=function(){clearTimeout(t);ok()};c.postMessage({tz:'neu'},[h.port2])})}
 self.addEventListener('activate',function(e){var old=false;e.waitUntil(caches.keys().then(function(k){k=k.filter(function(x){return x.indexOf('tz-')===0&&x!==V});old=k.length>0;return Promise.all(k.map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}).then(function(){return old?self.clients.matchAll({type:'window'}).then(function(l){return Promise.all(l.map(tell))}):0}))});
